@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing release tag to build and publish (for example v0.1.1)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -30,8 +36,9 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
       - name: Publish wheel to GitLab
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && startsWith(inputs.release_tag, 'v'))
         env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           GITLAB_PROJECT_ID: ${{ vars.GITLAB_PROJECT_ID }}
           TWINE_USERNAME: ${{ secrets.GITLAB_PYPI_USERNAME }}
           TWINE_PASSWORD: ${{ secrets.GITLAB_PYPI_PASSWORD }}
@@ -41,5 +48,5 @@ jobs:
             exit 1
           fi
           python -m pip install twine packaging
-          VERSION="${GITHUB_REF_NAME#v}" python -c 'import glob, os; from packaging.utils import parse_wheel_filename; from packaging.version import Version; w = glob.glob("dist/*.whl"); assert len(w) == 1 and parse_wheel_filename(w[0].split("/")[-1])[1] == Version(os.environ["VERSION"]), "Tag does not match wheel version"'
+          VERSION="${RELEASE_TAG#v}" python -c 'import glob, os; from packaging.utils import parse_wheel_filename; from packaging.version import Version; w = glob.glob("dist/*.whl"); assert len(w) == 1 and parse_wheel_filename(w[0].split("/")[-1])[1] == Version(os.environ["VERSION"]), "Tag does not match wheel version"'
           python -m twine upload --non-interactive --repository-url "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/packages/pypi" dist/*.whl
