@@ -1,0 +1,45 @@
+name: Build wheel
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build tomlkit "endstone>=0.11,<0.12"
+      - name: Test restart lifecycle and configuration
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+      - run: python -m build --wheel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+      - name: Publish wheel to GitLab
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GITLAB_PROJECT_ID: ${{ vars.GITLAB_PROJECT_ID }}
+          TWINE_USERNAME: ${{ secrets.GITLAB_PYPI_USERNAME }}
+          TWINE_PASSWORD: ${{ secrets.GITLAB_PYPI_PASSWORD }}
+        run: |
+          if [[ ! "$GITLAB_PROJECT_ID" =~ ^[0-9]+$ || -z "$TWINE_USERNAME" || -z "$TWINE_PASSWORD" ]]; then
+            echo 'GitLab project ID or publishing credentials are missing.' >&2
+            exit 1
+          fi
+          python -m pip install twine packaging
+          VERSION="${GITHUB_REF_NAME#v}" python -c 'import glob, os; from packaging.utils import parse_wheel_filename; from packaging.version import Version; w = glob.glob("dist/*.whl"); assert len(w) == 1 and parse_wheel_filename(w[0].split("/")[-1])[1] == Version(os.environ["VERSION"]), "Tag does not match wheel version"'
+          python -m twine upload --non-interactive --repository-url "https://gitlab.com/api/v4/projects/${GITLAB_PROJECT_ID}/packages/pypi" dist/*.whl
