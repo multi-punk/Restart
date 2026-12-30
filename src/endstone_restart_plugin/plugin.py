@@ -15,15 +15,18 @@ class Restart(Plugin, RestartBase):
     # values and skips the plugin with all its commands. Newer Endstone accepts 0.7.
     api_version = "0.7"
     commands: ClassVar[dict] = {
-        "restart": {
+        # Endstone 0.11.17+ has its own console-only /restart and refuses a plugin command
+        # with that name. The alias keeps /restart working on servers where it is free.
+        "reboot": {
             "description": "Запуск рестарта.",
-            "usages": ["/restart (start|yes|no)<name: RestartAction>"],
+            "usages": ["/reboot (start|yes|no)<name: RestartAction>"],
+            "aliases": ["restart"],
             "permissions": ["plugin.command.restart"],
         }
     }
     permissions: ClassVar[dict] = {
         "plugin.command.restart": {
-            "description": "Только операторы могут использовать команду /restart.",
+            "description": "Только операторы могут использовать команду /reboot.",
             "default": True,
         }
     }
@@ -32,7 +35,7 @@ class Restart(Plugin, RestartBase):
         Plugin.on_enable(self)
         configuration = load_configuration(self)
         self.initialize_restart(self, configuration)
-        self.register_command("restart", CommadRestart(self))
+        self.register_command("reboot", CommadRestart(self))
         self.ticker = self.server.scheduler.run_task(self, self.schedule_restart_check, 20, 20)
 
     def on_disable(self) -> None:
