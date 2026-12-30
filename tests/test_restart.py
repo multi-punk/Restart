@@ -83,6 +83,11 @@ class RestartTests(unittest.TestCase):
         self.plugin.logger = Logger()
         self.plugin.initialize_restart(self.plugin, configuration())
 
+    def test_api_version_is_accepted_by_endstone_0_7(self):
+        from endstone_restart_plugin.plugin import Restart
+        # SUPPORTED_API of Endstone 0.7.x, the release line for Minecraft 1.21.71.
+        self.assertIn(Restart.api_version, ("0.5", "0.6", "0.7"))
+
     def test_packaged_toml_matches_defaults(self):
         import tomllib
 
