@@ -11,7 +11,9 @@ from endstone_restart_plugin.utils.vote import VOTE
 
 
 class Restart(Plugin, RestartBase):
-    api_version = "0.11"
+    # Lowest API we support: 1.21.71 servers run Endstone 0.7, which rejects newer
+    # values and skips the plugin with all its commands. Newer Endstone accepts 0.7.
+    api_version = "0.7"
     commands: ClassVar[dict] = {
         "restart": {
             "description": "Запуск рестарта.",
