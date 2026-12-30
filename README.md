@@ -63,8 +63,11 @@ at any time.
 
 ## Commands
 
-- `/restart start` — operator (or console) starts a clean shutdown countdown.
-- `/restart yes` and `/restart no` — players vote during the one-minute vote.
+- `/reboot start` — operator (or console) starts a clean shutdown countdown.
+- `/reboot yes` and `/reboot no` — players vote during the one-minute vote.
+
+`/restart` works as an alias only on Endstone 0.11.16 and older. Endstone 0.11.17
+added its own console-only `/restart`, which plugins cannot replace.
 
 Undecided online players count as yes; a tie passes. A majority of no votes
 postpones the restart, resets votes and starts a fresh automatic interval.

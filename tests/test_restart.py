@@ -88,6 +88,12 @@ class RestartTests(unittest.TestCase):
         # SUPPORTED_API of Endstone 0.7.x, the release line for Minecraft 1.21.71.
         self.assertIn(Restart.api_version, ("0.5", "0.6", "0.7"))
 
+    def test_command_name_does_not_clash_with_builtin_restart(self):
+        from endstone_restart_plugin.plugin import Restart
+        # Endstone 0.11.17+ registers its own /restart first and rejects ours.
+        self.assertEqual(list(Restart.commands), ["reboot"])
+        self.assertEqual(Restart.commands["reboot"]["aliases"], ["restart"])
+
     def test_packaged_toml_matches_defaults(self):
         import tomllib
 
